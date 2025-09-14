@@ -5,7 +5,7 @@ import 'package:ironlog/blocs/workout/workout_event.dart';
 import 'package:ironlog/data/models/exercise.dart';
 import 'package:ironlog/data/models/set.dart';
 import 'package:ironlog/data/models/workout.dart';
-import 'package:ironlog/features/widgets/exercise_selection_dialog.dart';
+import 'package:ironlog/features/widgets/exercise_selection_screen.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class AddWorkoutScreen extends StatefulWidget {
@@ -39,7 +39,7 @@ class _AddWorkoutScreenState extends State<AddWorkoutScreen> {
               ),
               const SizedBox(height: 16),
               ElevatedButton.icon(
-                onPressed: _showExerciseSelectionDialog,
+                onPressed: _showExerciseSelectionScreen,
                 icon: const Icon(Icons.add),
                 label: const Text('Select Exercises'),
                 style: ElevatedButton.styleFrom(
@@ -64,35 +64,34 @@ class _AddWorkoutScreenState extends State<AddWorkoutScreen> {
     );
   }
 
-  void _showExerciseSelectionDialog() {
-    showDialog(
-      context: context,
-      builder: (context) {
-        return ExerciseSelectionDialog(
-          initialValue: _selectedExercises,
-          onConfirm: (values) {
-            setState(() {
-              _selectedExercises = values;
-              for (var exercise in _selectedExercises) {
-                if (!_sets.containsKey(exercise.id)) {
-                  _sets[exercise.id!] = [
-                    ExerciseSet(
-                      workoutId: 0, // placeholder
-                      exerciseId: exercise.id!,
-                      setNumber: 1,
-                      weight: 0,
-                      reps: 0,
-                      restTime: 0,
-                    )
-                  ];
-                }
-              }
-              _sets.removeWhere((key, value) => !_selectedExercises.any((ex) => ex.id == key));
-            });
-          },
-        );
-      },
+  void _showExerciseSelectionScreen() async {
+    final List<Exercise>? result = await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => ExerciseSelectionScreen(initialSelection: _selectedExercises),
+      ),
     );
+
+    if (result != null) {
+      setState(() {
+        _selectedExercises = result;
+        for (var exercise in _selectedExercises) {
+          if (!_sets.containsKey(exercise.id)) {
+            _sets[exercise.id!] = [
+              ExerciseSet(
+                workoutId: 0, // placeholder
+                exerciseId: exercise.id!,
+                setNumber: 1,
+                weight: 0,
+                reps: 0,
+                restTime: 0,
+              )
+            ];
+          }
+        }
+        _sets.removeWhere((key, value) => !_selectedExercises.any((ex) => ex.id == key));
+      });
+    }
   }
 
   Widget _buildExerciseList() {

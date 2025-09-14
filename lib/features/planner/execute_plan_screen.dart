@@ -10,7 +10,7 @@ import 'package:ironlog/data/models/workout.dart';
 import 'package:ironlog/data/models/workout_plan.dart';
 import 'package:ironlog/data/repositories/exercise_repository.dart';
 import 'package:ironlog/data/repositories/planner_repository.dart';
-import 'package:ironlog/features/widgets/exercise_selection_dialog.dart';
+import 'package:ironlog/features/widgets/exercise_selection_screen.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -192,30 +192,29 @@ class _ExecutePlanScreenState extends State<ExecutePlanScreen> {
     );
   }
 
-  void _showAddExerciseDialog() {
-    showDialog(
-      context: context,
-      builder: (context) {
-        return ExerciseSelectionDialog(
-          initialValue: const [],
-          onConfirm: (values) {
-             setState(() {
-              for (var exercise in values) {
-                final newPlanExercise = PlanExercise(planId: widget.plan.id!, exerciseId: exercise.id!, id: DateTime.now().millisecondsSinceEpoch);
-                _planDetailsList.add({
-                  'planExercise': newPlanExercise,
-                  'exercise': exercise,
-                  'planSets': <PlanSet>[],
-                });
-                _actualSets[newPlanExercise.id!] = [
-                  ExerciseSet(workoutId: 0, exerciseId: exercise.id!, setNumber: 1, weight: 0, reps: 0, restTime: 0)
-                ];
-              }
-            });
-          },
-        );
-      },
+  void _showAddExerciseDialog() async {
+    final List<Exercise>? result = await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const ExerciseSelectionScreen(initialSelection: []),
+      ),
     );
+
+    if (result != null) {
+       setState(() {
+        for (var exercise in result) {
+          final newPlanExercise = PlanExercise(planId: widget.plan.id!, exerciseId: exercise.id!, id: DateTime.now().millisecondsSinceEpoch);
+          _planDetailsList.add({
+            'planExercise': newPlanExercise,
+            'exercise': exercise,
+            'planSets': <PlanSet>[],
+          });
+          _actualSets[newPlanExercise.id!] = [
+            ExerciseSet(workoutId: 0, exerciseId: exercise.id!, setNumber: 1, weight: 0, reps: 0, restTime: 0)
+          ];
+        }
+      });
+    }
   }
 
   List<Widget> _buildSetRows(PlanExercise planExercise, List<PlanSet> planSets) {
